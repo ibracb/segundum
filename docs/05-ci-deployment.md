@@ -73,7 +73,7 @@ The configuration of the whole deployment (credentials, internal routes, JWT sec
 
 - **Healthchecks:** the three infrastructure containers and the five microservices declare a healthcheck, and every `depends_on` waits for the dependency to be `healthy` before starting. The infrastructure ones use their native check and allow up to 4 minutes of margin, intended for the first start-up, in which MySQL runs the initialisation scripts included in the repository. The microservices check that their port responds and allow 30 seconds.
 - **Volumes:** data persists in named volumes (`mysql_data`, `mongodb_data`, `rabbitmq_data`). `docker compose down -v` removes them (total data loss).
-- **Network:** the services and the databases share an internal network. In production only the gateway is published on the host. In development the four services are also published, restricted to localhost, along with the panels. The databases are not accessible from outside the container network.
+- **Network:** the services and the databases share an internal network. In production, only `api-gateway` is published on the host. In development, the other four microservices are also published, restricted to `127.0.0.1` (all five backend services in total), along with the panels. The databases are not accessible from outside the container network.
 
 The three infrastructure containers do not wait for anything, so they start first. Then the five microservices start, each one when its dependencies are `healthy`:
 
@@ -86,5 +86,9 @@ The three infrastructure containers do not wait for anything, so they start firs
 | `api-gateway` | `user-service`, `product-service`, `sale-service`, `rating-service` |
 
 Only with `compose.dev.yaml` are the management panels added to the same network: `phpmyadmin` waits for `mysql` and `mongo-express` waits for `mongodb`.
+
+### Web application
+
+The web application (`web`, port `3000`) is outside the default backend Compose stack. It can be started in Docker with the `web` profile (`--profile web`) or run locally with Node.js against the running backend.
 
 > Continuous integration and deployment can be verified together: every `push` to `main` validates the microservices with the same `mvn` / `dotnet test` commands that would run locally, and Docker Compose builds exactly the same pieces that it would deploy on any server.
