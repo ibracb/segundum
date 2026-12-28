@@ -161,6 +161,7 @@ No context queries another's data (each one has its own databases). What is need
 | *complete* | The sale closes after delivery (`COMPLETED`) |
 | *cancel* | Either party ends a reserved sale |
 | **sale** | The agreement between purchaser and seller and its lifecycle |
+| **order status** | The lifecycle state of a sale (`PENDING` / `RESERVED` / `REJECTED` / `CANCELLED` / `COMPLETED`) |
 | **purchaser** | The party acquiring the product |
 | **seller** | The party selling in that particular sale (their data is frozen in the sale) |
 | **product** | Only its identifier and the data the sale freezes |

@@ -53,7 +53,7 @@ Each service is the owner of its data (*database per service*): it persists what
 
 - **Sale event** (event store): each event recorded against a sale is stored as an immutable record with its identifier, the sale it belongs to, the event type, the payload and its timestamp. It is the only content of the write database: there is no table with the current state of the sale.
 
-Conceptually, the sale reconstructed from its history contains: product, seller (identifier and full name), buyer (identifier and full name), price, title, pickup location, date and time, and status (`PENDING` / `RESERVED` / `REJECTED` / `CANCELLED` / `COMPLETED`).
+Conceptually, the sale reconstructed from its history contains: product, seller (identifier and full name), buyer (identifier and full name), price, title, pickup location, date and time, and its order status (`PENDING` / `RESERVED` / `REJECTED` / `CANCELLED` / `COMPLETED`).
 
 **Read models (MongoDB):** published sales, reconstructed for querying.
 

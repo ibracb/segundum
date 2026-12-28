@@ -1,7 +1,7 @@
 package segundum.domain.models.sale;
 
 /**
- * Represents the current status of a sale in the system.
+ * Represents the current order status of a sale in the system.
  */
 public enum OrderStatus {
 

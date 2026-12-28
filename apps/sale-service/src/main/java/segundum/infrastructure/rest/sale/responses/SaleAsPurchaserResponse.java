@@ -17,7 +17,7 @@ public class SaleAsPurchaserResponse {
     /**
      * The sale status.
      */
-    @Schema(description = "Sale status", example = "PENDING")
+    @Schema(description = "Order status of the sale", example = "PENDING")
     private String status;
 
     /**
