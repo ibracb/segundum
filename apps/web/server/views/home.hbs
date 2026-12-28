@@ -1,0 +1,65 @@
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center gy-4">
+      <div class="col-12 col-lg-7">
+        <p class="eyebrow">Segunda mano, primera calidad</p>
+        <h1 class="display-5 fw-bold">Dale una segunda vida a lo que ya no usas</h1>
+        <p class="lead">Publica tus productos, recibe propuestas de compra y valora a la otra parte cuando la venta se complete. Todo en un solo lugar.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-accent btn-lg" href="/products"><i class="bi bi-search me-2"></i>Explorar catálogo</a>
+          {{#if user}}
+            <a class="btn btn-outline-light btn-lg" href="/account/products"><i class="bi bi-plus-circle me-2"></i>Publicar producto</a>
+          {{else}}
+            <a class="btn btn-outline-light btn-lg" href="/register">Crear cuenta gratis</a>
+          {{/if}}
+        </div>
+      </div>
+      <div class="col-12 col-lg-5">
+        <ul class="hero-steps list-unstyled mb-0">
+          <li><span class="step-num">1</span><div><strong>Publica</strong><br>Crea un borrador y ponlo a la venta.</div></li>
+          <li><span class="step-num">2</span><div><strong>Propón</strong><br>El comprador envía una propuesta.</div></li>
+          <li><span class="step-num">3</span><div><strong>Valora</strong><br>Puntúa la experiencia al completar.</div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  {{#if apiDown}}
+    <div class="alert alert-warning mt-4" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>No hemos podido conectar con el catálogo. Comprueba que el backend está arrancado e inténtalo de nuevo.
+    </div>
+  {{/if}}
+
+  {{#if categories.length}}
+  <section class="mt-5" aria-labelledby="categories-title">
+    <div class="section-head">
+      <h2 id="categories-title">Explora por categorías</h2>
+      <a href="/products">Ver todo <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="category-grid">
+      {{#each categories}}
+        <a class="category-tile" href="/products?categoryId={{id}}">
+          <span class="category-icon" aria-hidden="true"><i class="bi bi-tag"></i></span>
+          <span class="category-name">{{name}}</span>
+        </a>
+      {{/each}}
+    </div>
+  </section>
+  {{/if}}
+
+  <section class="mt-5" aria-labelledby="latest-title">
+    <div class="section-head">
+      <h2 id="latest-title">Últimas novedades</h2>
+      <a href="/products">Ver catálogo <i class="bi bi-arrow-right"></i></a>
+    </div>
+    {{#if products.length}}
+      <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-4">
+        {{#each products}}<div class="col">{{> product-card}}</div>{{/each}}
+      </div>
+    {{else}}
+      <p class="text-muted">Todavía no hay productos en venta. ¡Sé el primero en publicar!</p>
+    {{/if}}
+  </section>
+</div>

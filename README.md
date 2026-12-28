@@ -1,135 +1,242 @@
 # SegundUM
 
-> Evolución de un marketplace de segunda mano: consulta productos, publica y gestiona los tuyos, propón ventas y valora a las partes.
+<p align="center">
+  <img src="apps/web/public/img/favicon.svg" alt="SegundUM logo" width="128">
+</p>
+
+> Marketplace for buying and selling second-hand goods: browse products, list and manage your own, make offers and rate other users.
 
 ![Java](https://img.shields.io/badge/Java-11-orange?style=flat&logo=openjdk&logoColor=white)
+![C#](https://img.shields.io/badge/C%23-512BD4?style=flat&logo=csharp&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-24%20LTS-5FA04E?style=flat&logo=nodedotjs&logoColor=white)
 ![JAX-RS](https://img.shields.io/badge/JAX--RS-Jersey%202.41-007396?style=flat)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.2.10.RELEASE%20y%202.6.1-6DB33F?style=flat&logo=springboot&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.2.10.RELEASE%20and%202.6.1-6DB33F?style=flat&logo=springboot&logoColor=white)
 ![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat&logo=dotnet&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5.1-000000?style=flat&logo=express&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat&logo=mysql&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-8.0-47A248?style=flat&logo=mongodb&logoColor=white)
 ![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.13-FF6600?style=flat&logo=rabbitmq&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?style=flat&logo=react&logoColor=black)
+![HBS](https://img.shields.io/badge/HBS-Handlebars-F0772B?style=flat&logo=handlebarsdotjs&logoColor=white)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=flat&logo=bootstrap&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker%20Compose-2496ED?style=flat&logo=docker&logoColor=white)
-![University of Murcia](https://img.shields.io/badge/University%20of%20Murcia-E03B23?style=flat&logo=graduation-cap&logoColor=white)
 
-## Descripción general
+## Overview
 
-SegundUM es una aplicación de compraventa de productos segunda mano en el que los usuarios se registran con email y contraseña y actúan como compradores y/o vendedores: estos pueden publicar productos que siguen su propio ciclo de vida, proponer ventas que atraviesan un determinado flujo de estados y valorar a la parte implicada en la venta una vez se encuentra completada.
+SegundUM is an app for buying and selling second-hand goods, where users register with an email address and password and act as buyers and/or sellers: they can list items that follow their own lifecycle, initiate sales that progress through a specific sequence of statuses, and rate the other party involved in the sale once it has been completed.
 
-## Estado del proyecto
+## Project status
 
 > [!NOTE]
-> Esta es la **versión completa y evolutiva** de SegundUM. La versión inicial del proyecto está en [ibracb/segundum-preview](https://github.com/ibracb/segundum-preview).
+> This is the **full and evolving version** of SegundUM. The initial version of the project can be found at [ibracb/segundum-preview](https://github.com/ibracb/segundum-preview).
 
-## Estructura del proyecto
+## Project structure
 
 ```
 segundum/
 ├── .github/
-│   └── workflows/                 # CI de cada microservicio (GitHub Actions)
+│   └── workflows/                 # CI of each app (GitHub Actions)
 ├── apps/
-│   ├── api-gateway/               # Spring Boot + Zuul: puerta de entrada y JWT
-│   ├── product-service/           # Spring Boot: catálogo y búsqueda
-│   ├── sale-service/              # Spring Boot: ciclo de vida de las ventas
-│   ├── user-service/              # JAX-RS/Jetty: usuarios y autenticación
-│   └── rating-service/            # .NET: valoraciones
-├── db/                            # Scripts SQL de inicialización
-├── docs/                          # Documentación adicional
+│   ├── api-gateway/               # API Gateway microservice
+│   ├── product-service/           # Product microservice
+│   ├── sale-service/              # Sale microservice
+│   ├── user-service/              # User microservice
+│   ├── rating-service/            # Rating microservice
+│   └── web/                       # Web application
+├── db/                            # SQL initialisation scripts
+├── docs/                          # Additional documentation
 ├── postman/
-│   ├── collections/               # Colecciones de pruebas de Postman
-│   └── environments/              # Entornos para Postman
-├── .env.example                   # Variables de entorno de ejemplo
-├── .gitignore                     # Ficheros ignorados por Git
-├── compose.dev.yaml               # Docker Compose (desarrollo)
-├── compose.yaml                   # Docker Compose (producción)
-└── README.md                      # Documentación principal
+│   ├── collections/               # Postman test collections
+│   └── environments/              # Postman environments
+├── scripts/                       # Test data scripts
+├── .env.example                   # Example environment variables
+├── .gitignore                     # Files ignored by Git
+├── compose.dev.yaml               # Docker Compose (development)
+├── compose.yaml                   # Docker Compose (production)
+└── README.md                      # Main documentation
 ```
 
-## Requisitos para poder arrancar la aplicación
+## Requirements
 
-- **Docker** y **Docker Compose**: comprueba con `docker --version` y `docker compose version`
+- **Docker** and **Docker Compose**: check with `docker --version` and `docker compose version`
+- **Node.js 24 or higher**: check with `node --version`. To run locally, you only need the seed (`node scripts/seed.js`) and the *Web application outside Docker* modes (see [Start-up instructions](#start-up-instructions)). The Docker deployment does not require this.
 
-## Instalación
+## Installation
 
-Clona el repositorio:
+Clone the repository:
 
 ```bash
 git clone https://github.com/ibracb/segundum.git
 cd segundum
 ```
 
-## Configuración
+## Configuration
 
-Copia el [fichero de variables de entorno de ejemplo](.env.example) y ajusta los valores a tu gusto:
+Copy the [example environment file](.env.example) and edit credentials as you want:
 
 ```bash
 cp .env.example .env
 ```
 
-Valores que **debes rellenar** antes de arrancar:
+Values that **you must set** before starting:
 
-- **`JWT_SECRET`**: secreto con el que se firman y verifican los JWT, compartido por todos los servicios. Puedes generarlo con `openssl rand -base64 32` (debe ser una cadena Base64 válida de 32 bytes).
-- **`MYSQL_ROOT_PASSWORD`**: obligatorio, dado que MySQL no arranca sin él.
-- **`USER_SERVICE_DATASOURCE_USERNAME` / `..._PASSWORD`** (y los equivalentes de `product-service` y `sale-service`): credenciales con las que cada servicio se conecta a MySQL. En el ejemplo se usa el usuario `root` con la misma contraseña que `MYSQL_ROOT_PASSWORD`.
-- **`RABBITMQ_DEFAULT_USER` / `RABBITMQ_DEFAULT_PASS`**: usuario y contraseña del bus de eventos.
-- **`MONGO_EXPRESS_BASICAUTH_USERNAME` / `..._PASSWORD`** (solo desarrollo): acceso a Mongo Express.
+- **`JWT_SECRET`**: the secret used to sign and verify JWTs, shared by all services. You can generate it using `openssl rand -base64 32` (it must be a valid 32-byte Base64 string).
+- **`MYSQL_ROOT_PASSWORD`**: required, as MySQL will not start without it.
+- **`USER_SERVICE_DATASOURCE_USERNAME` / `USER_SERVICE_DATASOURCE_PASSWORD`**: credentials used by the user service to connect to MySQL.
+- **`PRODUCT_SERVICE_DATASOURCE_USERNAME` / `PRODUCT_SERVICE_DATASOURCE_PASSWORD`**: credentials used by the product service to connect to MySQL.
+- **`SALE_SERVICE_DATASOURCE_USERNAME` / `SALE_SERVICE_DATASOURCE_PASSWORD`**: credentials used by the sale service to connect to MySQL.
+- **`RABBITMQ_DEFAULT_USER` / `RABBITMQ_DEFAULT_PASS`**: username and password the services use to connect to the RabbitMQ event bus (they also serve to access the management panel).
+- **`MONGO_EXPRESS_BASICAUTH_USERNAME` / `MONGO_EXPRESS_BASICAUTH_PASSWORD`** (development only): access to Mongo Express.
+- **`WEB_COOKIE_SECRET`**: the secret used to sign the web application’s session cookies.
 
-> **Nota:** Tanto las bases de datos (MySQL, MongoDB) como el bróker de mensajería (RabbitMQ) no se publican en el host, sino que solo son accesibles desde los contenedores. En desarrollo sí se exponen las interfaces de gestión (phpMyAdmin, Mongo Express y el panel de RabbitMQ).
+> **Note:** Neither the databases (MySQL, MongoDB) nor the messaging broker (RabbitMQ) are published on the host; they are only accessible from the containers. In development, the management interfaces are exposed (phpMyAdmin, Mongo Express and the RabbitMQ panel).
 
-## Instrucciones de arranque
+## Start-up instructions
 
-### Backend
+The complete system consists of the **backend** (MySQL + MongoDB + RabbitMQ + the 5 microservices) and the **web application**. Every start-up mode leaves both up and is a combination of two axes:
 
-**Despliegue en producción** (MySQL + MongoDB + RabbitMQ + los 5 microservicios):
+- **Environment:** production (`compose.yaml`) or development (`compose.yaml` + `compose.dev.yaml`).
+- **Web application:** with Docker (the `web` profile) or with Node.js locally.
+
+### Production
+
+#### Everything in Docker
+
+```bash
+docker compose --profile web up -d --build
+```
+
+Brings up MySQL + MongoDB + RabbitMQ, the 5 microservices and the web application at http://localhost:3000, with the gateway at http://localhost:8090/api.
+
+#### Web application outside Docker
+
+To develop the web application without rebuilding the container on every change: the backend runs in Docker and the web application runs directly with Node.js.
+
+**1. Backend**, without `--profile web` (the web application runs separately):
 
 ```bash
 docker compose up -d --build
 ```
 
-**Despliegue en desarrollo** (instancias de producción + Swagger UI + phpMyAdmin + Mongo Express + RabbitMQ Management):
+**2. Web application** (Node.js 24 or higher):
+
+```bash
+cd apps/web
+npm ci
+npm run build
+npm start
+```
+
+The application loads the root `.env` (the same one Docker Compose uses): you only need `WEB_COOKIE_SECRET` filled in under [Configuration](#configuration).
+
+### Development
+
+#### Everything in Docker
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml --profile web up -d --build
+```
+
+Adds to the above Swagger UI, phpMyAdmin, Mongo Express and the RabbitMQ panel (see [Web access](#web-access)).
+
+#### Web application outside Docker
+
+To develop the web application without rebuilding the container on every change: the backend runs in Docker and the web application runs directly with Node.js.
+
+**1. Backend**, without `--profile web` (the web application runs separately):
 
 ```bash
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 ```
 
-Para detener los contenedores:
+**2. Web application** (Node.js 24 or higher):
+
+```bash
+cd apps/web
+npm ci
+npm run build
+npm run dev
+```
+
+The application loads the root `.env` (the same one Docker Compose uses): you only need `WEB_COOKIE_SECRET` filled in under [Configuration](#configuration).
+
+> **Note:** On the first Docker start-up, MySQL runs the initialisation scripts included in the [db/](db) directory, and the MySQL, MongoDB and RabbitMQ *healthchecks* allow up to 4 minutes of margin, so the services may take a while to become `healthy`.
+
+### Test data (optional)
+
+The previous startup leaves the catalogue empty (only the administrator and categories remain). If you want demo data to browse the application, run the seeding process as a separate step (with the system already up and running):
+
+```bash
+docker compose --profile seed run --rm seed
+```
+
+In development mode, add the same files as in its `up`:
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml --profile seed run --rm seed
+```
+
+Or, with the gateway already accessible on port 8090, from the local machine:
+
+```bash
+node scripts/seed.js
+```
+
+The seed:
+
+- Creates through the public API **4 users, 6 products** (one unpublished), **5 sales** (in `PENDING`, `RESERVED`, `COMPLETED`, `REJECTED` and `CANCELLED` states) and **2 ratings**.
+- It is **idempotent**: you can run it again (or recover from a partial run) without duplicating data.
+- It is **separate from the Postman collection**: it uses its own emails, phone numbers, titles and categories, so it does not affect the [backend tests](#backend-tests). It only runs with `--profile seed run --rm seed` (or `node scripts/seed.js`): a normal `docker compose up` never launches it.
+
+Credentials of the seed users (the administrator already exists from [db/init-users.sql](db/init-users.sql)):
+
+| Email | Password |
+| --- | --- |
+| `lucia.serrano@segundum.demo` | `lucia.demo123` |
+| `pedro.manso@segundum.demo` | `pedro.demo123` |
+| `nerea.canizares@segundum.demo` | `nerea.demo123` |
+| `andres.bou@segundum.demo` | `andres.demo123` |
+
+### Stopping the system
+
+To stop the containers (works the same with or without profiles):
 
 ```bash
 docker compose down
 ```
 
-Añade `-v` si además quieres borrar los volúmenes de datos (`mysql_data`, `mongodb_data`, `rabbitmq_data`).
+Add `-v` if you also want to delete the data volumes (`mysql_data`, `mongodb_data`, `rabbitmq_data`). If the web application runs locally, stop it separately (`Ctrl+C` in the `npm start` or `npm run dev` terminal).
 
-> **Nota:** En el primer arranque MySQL ejecuta los scripts de inicialización incluidos en el directorio [db/](db) y los *healthcheck* de MySQL, MongoDB y RabbitMQ permiten hasta 4 minutos de margen, así que los servicios pueden tardar en quedar `healthy`.
+## Web access
 
-## Accesos web navegables
-
-| Recurso | URL | Disponibilidad |
+| Resource | URL | Availability |
 | --- | --- | --- |
-| Swagger UI de `api-gateway` | http://localhost:8090/api/swagger-ui | Desarrollo |
-| Swagger UI de `user-service` | http://localhost:8080/api/swagger-ui | Desarrollo |
-| Swagger UI de `product-service` | http://localhost:8081/api/swagger-ui | Desarrollo |
-| Swagger UI de `sale-service` | http://localhost:8082/api/swagger-ui | Desarrollo |
-| Swagger UI de `rating-service` | http://localhost:8083/api/swagger-ui | Desarrollo |
-| phpMyAdmin | http://localhost:8089 | Desarrollo |
-| Mongo Express | http://localhost:8088 | Desarrollo |
-| Panel de RabbitMQ | http://localhost:15672 | Desarrollo |
+| Web application | http://localhost:3000 | Production / Development |
+| Swagger UI for `api-gateway` | http://localhost:8090/api/swagger-ui | Development |
+| Swagger UI for `user-service` | http://localhost:8080/api/swagger-ui | Development |
+| Swagger UI for `product-service` | http://localhost:8081/api/swagger-ui | Development |
+| Swagger UI for `sale-service` | http://localhost:8082/api/swagger-ui | Development |
+| Swagger UI for `rating-service` | http://localhost:8083/api/swagger-ui | Development |
+| phpMyAdmin | http://localhost:8089 | Development |
+| Mongo Express | http://localhost:8088 | Development |
+| RabbitMQ panel | http://localhost:15672 | Development |
 
-En el modo producción, la única puerta de entrada al backend es el gateway: la API queda disponible en http://localhost:8090/api. Por otro lado, en el modo desarrollo, los microservicios solo se publican en `127.0.0.1`, por lo que no quedan accesibles desde otras máquinas de la red.
+In production mode, the only entry point to the backend is the gateway: the API is available at http://localhost:8090/api. In development mode, on the other hand, the microservices are only published on `127.0.0.1`, so they are not accessible from other machines on the network. The web application is available in every start-up mode, whether in Docker (the `web` profile) or locally with Node.js (see [Start-up instructions](#start-up-instructions)).
 
-## Pruebas
+## Tests
 
-### Pruebas unitarias
+### Unit tests
 
-**Requisitos:**
+**Requirements:**
 
-- **Java 11 o superior** (`user-service`, `product-service`, `sale-service`, `api-gateway`): comprueba con `java --version`
-- **Maven 3.8 o superior** (`user-service`, `product-service`, `sale-service`, `api-gateway`): comprueba con `mvn --version`
-- **.NET 8 SDK** (solo `rating-service`): comprueba con `dotnet --version`
+- **Java 11 or higher** (`user-service`, `product-service`, `sale-service`, `api-gateway`): check with `java --version`
+- **Maven 3.8 or higher** (`user-service`, `product-service`, `sale-service`, `api-gateway`): check with `mvn --version`
+- **.NET 8 SDK** (`rating-service`): check with `dotnet --version`
 
-Ejecuta cada comando desde el directorio del microservicio correspondiente:
+Run each command from the directory of the respective microservice:
 
-| Microservicio | Directorio | Comando |
+| Microservice | Directory | Command |
 | --- | --- | --- |
 | `user-service` | [`apps/user-service`](apps/user-service) | `mvn -B clean package` |
 | `product-service` | [`apps/product-service`](apps/product-service) | `mvn -B clean package` |
@@ -137,33 +244,34 @@ Ejecuta cada comando desde el directorio del microservicio correspondiente:
 | `api-gateway` | [`apps/api-gateway`](apps/api-gateway) | `mvn -B clean package` |
 | `rating-service` | [`apps/rating-service`](apps/rating-service) | `dotnet test RatingService.sln` |
 
-### Pruebas de backend
+### Backend tests
 
-**Requisitos:**
+**Requirements:**
 
-- **Postman**, para importar la colección y ejecutarla con el Collection Runner.
+- **Postman**, to import the collection and run it with the Collection Runner.
 
 > [!NOTE]
-> El backend debe estar previamente arrancado (ver [Instrucciones de arranque](#instrucciones-de-arranque)).
+> The backend must already be running (see [Start-up instructions](#start-up-instructions)).
 
-1. Importa la [colección](postman/collections/SegundUM.postman_collection.json) y el [entorno](postman/environments/SegundUM.postman_environment.json) en Postman.
-2. Selecciona el entorno importado.
-3. Ejecuta las pruebas de la colección importada con el Collection Runner en el siguiente orden: `users` → `products` → `sales` → `ratings`.
+1. Import the [collection](postman/collections/SegundUM.postman_collection.json) and the [environment](postman/environments/SegundUM.postman_environment.json) into Postman.
+2. Select the imported environment.
+3. Run the tests of the imported collection with the Collection Runner in the following order: `users` → `products` → `sales` → `ratings`.
 
-## Documentación adicional
+## Documentation
 
-- [Backend](docs/01-backend.md): plataformas y frameworks, microservicios, principios de diseño y arquitectura, comunicación entre microservicios, API Gateway, OpenAPI y JWT.
-- [Datos](docs/02-datos.md): entidades y relaciones, patrones de acceso, esquema conceptual y elección de la arquitectura de datos.
-- [Pruebas](docs/03-pruebas.md): estrategia de pruebas, pruebas unitarias y pruebas de backend.
-- [Integración continua y despliegue](docs/04-ci-despliegue.md): pipeline de CI y configuración del despliegue.
+- [Backend](docs/01-backend.md): platforms and frameworks, microservices, design and architecture principles, communication between microservices, API Gateway, OpenAPI and JWT.
+- [Web application](docs/02-web.md): MVC architecture, HTML, CSS and Bootstrap, responsive layout, React account panel and Handlebars templates.
+- [Data](docs/03-data.md): entities and relationships, access patterns, conceptual schema and choice of data architecture.
+- [Tests](docs/04-tests.md): testing strategy, unit tests and backend tests.
+- [Continuous integration and deployment](docs/05-ci-deployment.md): CI pipeline and deployment configuration.
 
-## Contexto académico
+## Academic context
 
-- **Asignatura:** Arquitectura del Software
-- **Grado:** Grado en Ingeniería Informática
-- **Universidad:** Universidad de Murcia
-- **Curso:** 2025-2026
+- **Subjects:** Web Application Development, Software Architecture
+- **Degree:** BSc in Computer Engineering
+- **University:** University of Murcia
+- **Year:** 2025-2026
 
-## Autores
+## Authors
 
 - **Ibrahim Cherif Barry** - [ibracb](https://github.com/ibracb)

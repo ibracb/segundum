@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'apps/product-service/**'
-      - '.github/workflows/product-service-ci.yml'
+      - '.github/workflows/product-service-ci.yaml'
   pull_request:
     branches: [main]
     paths:

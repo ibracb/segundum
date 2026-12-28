@@ -1,0 +1,13 @@
+<article class="product-card h-100">
+  <a class="product-thumb" href="/products/{{productId}}" aria-label="Ver {{title}}">
+    <span class="thumb-initial" aria-hidden="true">{{initial title}}</span>
+    {{#if conditionText}}<span class="badge badge-condition">{{conditionText}}</span>{{/if}}
+    {{#if rank}}<span class="badge badge-rank" aria-label="Puesto {{rank}}">{{rank}}</span>{{/if}}
+  </a>
+  <div class="product-body">
+    <p class="product-category">{{categoryName}}</p>
+    <h3 class="product-title"><a href="/products/{{productId}}">{{truncate title 48}}</a></h3>
+    <p class="product-price">{{formatPrice price}}</p>
+    {{#if rank}}<p class="product-views"><i class="bi bi-eye"></i> {{views}} visitas</p>{{/if}}
+  </div>
+</article>

@@ -3,6 +3,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
 WORKDIR /app
 EXPOSE 8083
 
+
 # 2. Build
 
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
@@ -14,9 +15,11 @@ RUN dotnet restore
 COPY . ./
 RUN dotnet build -c Release -o /app/build
 
+
 # 3. Publish
 FROM build AS publish
 RUN dotnet publish -c Release -o /app/publish
+
 
 # 4. Final
 FROM base AS final
