@@ -11,7 +11,7 @@ public class SaleDetailResponse {
     @Schema(description = "Sale identifier", example = "a1b2c3d4-e5f6-7890-abcd-ef1234567890")
     private String saleId;
 
-    @Schema(description = "Sale status", example = "PENDING")
+    @Schema(description = "Order status of the sale", example = "PENDING")
     private String status;
 
     @Schema(description = "Sale datetime", example = "2026-08-07T10:15:30")
