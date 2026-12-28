@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'apps/api-gateway/**'
-      - '.github/workflows/api-gateway-ci.yml'
+      - '.github/workflows/api-gateway-ci.yaml'
   pull_request:
     branches: [main]
     paths:

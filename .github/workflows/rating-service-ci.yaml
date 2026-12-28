@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'apps/rating-service/**'
-      - '.github/workflows/rating-service-ci.yml'
+      - '.github/workflows/rating-service-ci.yaml'
   pull_request:
     branches: [main]
     paths:

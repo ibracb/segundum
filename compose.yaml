@@ -180,6 +180,40 @@ services:
       timeout: 3s
       retries: 20
       start_period: 30s
+  web:
+    profiles: ["web"]
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: ${WEB_CONTAINER_NAME:-web}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      API_GATEWAY_URL: http://api-gateway:8090/api
+      COOKIE_SECRET: ${WEB_COOKIE_SECRET}
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api-health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+  seed:
+    profiles: ["seed"]
+    image: node:24-alpine
+    container_name: ${SEED_CONTAINER_NAME}
+    volumes:
+      - ./scripts:/seed:ro
+    environment:
+      API_GATEWAY_URL: http://api-gateway:8090/api
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    command: node /seed/seed.js
+    restart: "no"
 volumes:
   mysql_data:
   mongodb_data:

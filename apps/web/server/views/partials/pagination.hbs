@@ -1,0 +1,21 @@
+{{#if page}}{{#if (gt page.totalPages 1)}}
+<nav aria-label="Paginación" class="mt-4">
+  <ul class="pagination justify-content-center flex-wrap">
+    <li class="page-item {{#unless hasPrev}}disabled{{/unless}}">
+      <a class="page-link" href="{{#if basePath}}{{basePath}}{{else}}/products{{/if}}?{{baseQuery}}page={{prev}}" aria-label="Anterior">&laquo;</a>
+    </li>
+    {{#each (pages page)}}
+      {{#if gap}}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+      {{else}}
+        <li class="page-item {{#if active}}active{{/if}}">
+          <a class="page-link" href="{{#if ../basePath}}{{../basePath}}{{else}}/products{{/if}}?{{../baseQuery}}page={{index}}" {{#if active}}aria-current="page"{{/if}}>{{label}}</a>
+        </li>
+      {{/if}}
+    {{/each}}
+    <li class="page-item {{#unless hasNext}}disabled{{/unless}}">
+      <a class="page-link" href="{{#if basePath}}{{basePath}}{{else}}/products{{/if}}?{{baseQuery}}page={{next}}" aria-label="Siguiente">&raquo;</a>
+    </li>
+  </ul>
+</nav>
+{{/if}}{{/if}}

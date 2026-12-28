@@ -1,39 +1,39 @@
 # Backend
 
-Este documento describe sobre qué plataformas y con qué frameworks está construido el backend de SegundUM, los principios de diseño y arquitectura aplicados, cómo se comunican los microservicios, cómo se integra la API Gateway y cómo funcionan la documentación OpenAPI y la autenticación JWT.
+This document describes which platforms and frameworks the SegundUM backend is built with, the design and architecture principles applied, how the microservices communicate, how the API Gateway is integrated, and how OpenAPI documentation and JWT authentication work.
 
-## Plataformas y frameworks
+## Platforms and frameworks
 
-El backend de SegundUM sigue una **arquitectura políglota**: la mayoría de microservicios (`user-service`, `product-service`, `sale-service`, `api-gateway`) están en Java, salvo `rating-service` en .NET, demostrando que los microservicios pueden mezclar plataformas y comunicarse igualmente por REST y un bus de eventos.
+The SegundUM backend follows a **polyglot architecture**: most microservices (`user-service`, `product-service`, `sale-service`, `api-gateway`) are in Java, except `rating-service` in .NET, demonstrating that microservices can mix platforms and still communicate over REST and an event bus.
 
-| Microservicio | Plataforma | Framework y/o tecnología | Puerto |
+| Microservice | Platform | Framework and/or technology | Port |
 | --- | --- | --- | --- |
 | `api-gateway` | Java 11 | Spring Boot 2.2.10.RELEASE + Netflix Zuul | 8090 |
-| `user-service` | Java 11 | JAX-RS (Jersey 2.41) sobre Jetty (WAR) | 8080 |
+| `user-service` | Java 11 | JAX-RS (Jersey 2.41) on Jetty (WAR) | 8080 |
 | `product-service` | Java 11 | Spring Boot 2.6.1 | 8081 |
 | `sale-service` | Java 11 | Spring Boot 2.6.1 | 8082 |
 | `rating-service` | .NET 8.0 | ASP.NET Core | 8083 |
 
-Tecnologías transversales:
+Cross-cutting technologies:
 
-- **Persistencia:** MySQL 8 y MongoDB 8.
-- **Mensajería:** RabbitMQ 3.13.
-- **Seguridad:** JWT (HS256) y hash de contraseñas con BCrypt.
-- **Clientes HTTP internos:** Retrofit (Java) y Refit (.NET).
-- **Documentación de la API:** OpenAPI con Swagger UI.
-- **Despliegue:** Docker Compose (build desde código fuente).
+- **Persistence:** MySQL 8 and MongoDB 8.
+- **Messaging:** RabbitMQ 3.13.
+- **Security:** JWT (HS256) and BCrypt password hashing.
+- **Internal HTTP clients:** Retrofit (Java) and Refit (.NET).
+- **API documentation:** OpenAPI with Swagger UI.
+- **Deployment:** Docker Compose (built from source code).
 
-## Microservicios
+## Microservices
 
-El sistema está descompuesto en cinco microservicios, cada uno dueño de lo que persiste. El **API Gateway** es la única puerta de entrada: todo el tráfico externo pasa por él.
+The system is broken down into five microservices, each one the owner of what it persists. The **API Gateway** is the only entry point: all external traffic goes through it.
 
 ```mermaid
 flowchart LR
-    subgraph Externo
-        C[Cliente HTTP]
+    subgraph External
+        C[HTTP Client]
     end
 
-    subgraph "Microservicios"
+    subgraph "Microservices"
         G["api-gateway<br/>Spring Boot 2.2 + Zuul · :8090"]
         U["user-service<br/>JAX-RS/Jersey + Jetty · :8080"]
         P["product-service<br/>Spring Boot 2.6 · :8081"]
@@ -41,21 +41,21 @@ flowchart LR
         R["rating-service<br/>.NET 8 · :8083"]
     end
 
-    subgraph "Infraestructura"
+    subgraph "Infrastructure"
         MU[(MySQL<br/>users)]
 
         subgraph DBP [" "]
             direction TB
             MP[(MySQL<br/>products)]
             MO[(MongoDB<br/>products)]
-            MP --> |proyección| MO
+            MP --> |projection| MO
         end
 
         subgraph DBS [" "]
             direction TB
             MS[(MySQL<br/>sales)]
             SO[(MongoDB<br/>sales)]
-            MS --> |proyección| SO
+            MS --> |projection| SO
         end
 
         RO[(MongoDB<br/>ratings)]
@@ -86,220 +86,220 @@ flowchart LR
     style DBS fill:none,stroke:none
 ```
 > [!NOTE]
-> Ningún microservicio accede directamente a las bases de datos de otro. La información compartida llega por el bus de eventos o mediante llamadas REST.
+> No microservice accesses another's databases directly. Shared information arrives through the event bus or via REST calls.
 
-| Microservicio | Responsabilidad |
+| Microservice | Responsibility |
 | --- | --- |
-| `api-gateway` | Enrutado de las peticiones, emisión y borrado del JWT (login/logout) y autorización |
-| `user-service` | Registro, autenticación, perfiles, roles (`USER` / `ADMINISTRATOR`), estadísticas y valoraciones recibidas |
-| `product-service` | Catálogo: categorías (cargadas desde XML en el arranque), productos con su ciclo de vida, búsqueda paginada, vistas, histórico mensual y réplica de vendedores |
-| `sale-service` | Ciclo de vida de las ventas (máquina de estados) y consulta de las partes implicadas |
-| `rating-service` | Valoraciones entre las partes de una venta completada |
+| `api-gateway` | Request routing, JWT issuing and clearing (login/logout) and authorisation |
+| `user-service` | Registration, authentication, profiles, roles (`USER` / `ADMINISTRATOR`), statistics and ratings received |
+| `product-service` | Catalogue: categories (loaded from XML at start-up), products with their lifecycle, paginated search, views, monthly history and seller replica |
+| `sale-service` | Lifecycle of sales (state machine) and lookup of the parties involved |
+| `rating-service` | Ratings between the parties of a completed sale |
 
-## Principios de diseño y arquitectura
+## Design and architecture principles
 
-SegundUM aplica varios principios de diseño y arquitectura, cada uno en los microservicios donde aporta:
+SegundUM applies several design and architecture principles, each one in the microservices where it adds value:
 
-| Principio | `user-service` | `product-service` | `sale-service` | `rating-service` | `api-gateway` |
+| Principle | `user-service` | `product-service` | `sale-service` | `rating-service` | `api-gateway` |
 | --- | :-: | :-: | :-: | :-: | :-: |
-| Domain-Driven Design (diseño táctico) | Sí | Sí | Sí | No | No |
-| Arquitectura hexagonal | Sí | Sí | Sí | Sí | Sí |
-| Arquitectura limpia | Sí | Sí | Sí | No | Sí |
-| CQRS | No | Sí | Sí | No | No |
-| Event sourcing | No | No | Sí | No | No |
+| Domain-Driven Design (tactical) | Yes | Yes | Yes | No | No |
+| Hexagonal architecture | Yes | Yes | Yes | Yes | Yes |
+| Clean architecture | Yes | Yes | Yes | No | Yes |
+| CQRS | No | Yes | Yes | No | No |
+| Event sourcing | No | No | Yes | No | No |
 
 
 ### Domain-Driven Design
 
-El enfoque DDD modela el dominio con un lenguaje cercano al negocio y lo aborda en dos frentes: el **diseño estratégico**, que delimita dónde vive cada modelo, y el **diseño táctico**, que enriquece cada modelo por dentro.
+The DDD approach models the domain with a language close to the business and tackles it on two fronts: **strategic design**, which delimits where each model lives, and **tactical design**, which enriches each model from within.
 
-#### Diseño estratégico
+#### Strategic design
 
-**Contextos acotados.** El sistema consta de 4 contextos, cada uno en su propio microservicio siendo dueño exclusivo de su modelo y de sus datos:
+**Bounded contexts.** The system consists of 4 contexts, each one in its own microservice and the exclusive owner of its model and its data:
 
-| Contexto | Microservicio | Modelo que posee | Frontera |
+| Context | Microservice | Model it owns | Boundary |
 | --- | --- | --- | --- |
-| **Usuarios** | `user-service` | Credenciales, perfiles, roles, estados y estadísticas | No conoce productos ni ventas |
-| **Productos** | `product-service` | Productos, categorías, vendedores y puntos de recogida | No tiene usuarios: solo la réplica del vendedor. No tiene ventas |
-| **Ventas** | `sale-service` | Las ventas entre comprador y vendedor y su ciclo de vida | No tiene usuarios ni productos: congela los datos que necesita (título, precio, nombre del vendedor) |
-| **Valoraciones** | `rating-service` | Las valoraciones entre las partes de una venta completada | No tiene ventas: solo su identificador y sus partes |
+| **Users** | `user-service` | Credentials, profiles, roles, statuses and statistics | Knows nothing about products or sales |
+| **Products** | `product-service` | Products, categories, sellers and pickup locations | Has no users: only the seller replica. Has no sales |
+| **Sales** | `sale-service` | Sales between purchaser and seller and their lifecycle | Has no users or products: it freezes the data it needs (title, price, seller name) |
+| **Ratings** | `rating-service` | Ratings between the parties of a completed sale | Has no sales: only their identifier and their parties |
 
-Ningún contexto consulta los datos de otro (cada uno tiene sus propias bases de datos). Lo que hace falta del contexto upstream no se referencia, se **copia al modelo propio**, de modo que un contexto nunca depende de la disponibilidad de otro en tiempo de ejecución.
+No context queries another's data (each one has its own databases). What is needed from the upstream context is not referenced, it is **copied into the local model**, so that a context never depends on the availability of another at runtime.
 
-**Lenguaje ubicuo.** Cada contexto habla su propio idioma, y los términos del negocio coinciden con los del código, la API y los estados del sistema. Cada glosario recoge primero las acciones que el contexto permite y después los términos que nombra. Algunos términos se repiten entre contextos con un significado distinto (*vendedor, comprador, venta, producto*) y en cada tabla aparecen con el sentido de ese contexto.
+**Ubiquitous language.** Each context speaks its own language, and the business terms match those in the code, the API and the system states. Each glossary first lists the actions the context allows and then the terms it names. Some terms repeat across contexts with a different meaning (*seller, purchaser, sale, product*) and in each table they appear with the sense of that context.
 
-**Contexto Usuarios**
+**Users context**
 
-| Término | Significado |
+| Term | Meaning |
 | --- | --- |
-| *registrarse* | Darse de alta con correo, contraseña y datos personales |
-| *autenticarse* | Validar correo y contraseña para usar el sistema |
-| *desactivarse* | La cuenta pasa a inactiva y deja de poder usarse |
-| **vendedor** | El rol con el que se acumulan sus estadísticas de ventas |
-| **comprador** | El rol con el que se acumulan sus estadísticas de compras |
+| *register* | Sign up with email, password and personal data |
+| *authenticate* | Validate email and password to use the system |
+| *deactivate* | The account becomes inactive and can no longer be used |
+| **seller** | The role under which their sales statistics accumulate |
+| **purchaser** | The role under which their purchase statistics accumulate |
 
-**Contexto Productos**
+**Products context**
 
-| Término | Significado |
+| Term | Meaning |
 | --- | --- |
-| *publicar* | Poner un borrador a la venta (`FOR_SALE`) |
-| *retirar* | Quitar de la venta un producto publicado. Vuelve a borrador |
-| *descartar* | Desechar un borrador que no se va a publicar (`DELETED`) |
-| *eliminar* | Retirar definitivamente un producto en venta (`DELETED`) |
-| **borrador** | Producto creado que aún no está a la venta (`DRAFT`) |
-| **vendedor** | Réplica del usuario que publica productos en el catálogo |
-| **venta** | El estado de comercialización del propio producto (`DRAFT`, `FOR_SALE`…) |
-| **producto** | La entidad completa (título, precio, categoría, vendedor, punto de recogida) |
+| *put up for sale* | Put a draft up for sale (`FOR_SALE`) |
+| *take down* | Remove a published product from sale. It goes back to draft |
+| *discard* | Discard a draft that will not be published (`DELETED`) |
+| *delete* | Permanently remove a product on sale (`DELETED`) |
+| **draft** | A created product that is not yet for sale (`DRAFT`) |
+| **seller** | Replica of the user who publishes products in the catalogue |
+| **sale** | The marketing status of the product itself (`DRAFT`, `FOR_SALE`…) |
+| **product** | The full entity (title, price, category, seller, pickup location) |
 
-**Contexto Ventas**
+**Sales context**
 
-| Término | Significado |
+| Term | Meaning |
 | --- | --- |
-| *proponer una venta* | El comprador propone que el vendedor le venda su producto. La venta queda pendiente (`PENDING`) |
-| *reservar* | El vendedor acepta la propuesta (`RESERVED`) |
-| *rechazar* | El vendedor no acepta la propuesta (`REJECTED`) |
-| *completar* | La venta se cierra tras la entrega (`COMPLETED`) |
-| *cancelar* | Cualquiera de las partes da por terminada una venta reservada |
-| **venta** | El acuerdo entre comprador y vendedor y su ciclo de vida |
-| **comprador** | La parte que adquiere el producto |
-| **vendedor** | La parte que vende de esa venta concreta (sus datos quedan congelados en la venta) |
-| **producto** | Solo su identificador y los datos que la venta congela |
+| *propose a sale* | The purchaser proposes that the seller sells them their product. The sale becomes pending (`PENDING`) |
+| *reserve* | The seller accepts the proposal (`RESERVED`) |
+| *reject* | The seller does not accept the proposal (`REJECTED`) |
+| *complete* | The sale closes after delivery (`COMPLETED`) |
+| *cancel* | Either party ends a reserved sale |
+| **sale** | The agreement between purchaser and seller and its lifecycle |
+| **purchaser** | The party acquiring the product |
+| **seller** | The party selling in that particular sale (their data is frozen in the sale) |
+| **product** | Only its identifier and the data the sale freezes |
 
-**Contexto Valoraciones**
+**Ratings context**
 
-| Término | Significado |
+| Term | Meaning |
 | --- | --- |
-| *valorar al vendedor* | Puntuar al vendedor de una venta completada |
-| *valorar al comprador* | Puntuar al comprador de una venta completada |
+| *rate the seller* | Score the seller of a completed sale |
+| *rate the purchaser* | Score the purchaser of a completed sale |
 
-#### Diseño táctico
+#### Tactical design
 
-La capa de dominio aplica el arsenal táctico del DDD: **value objects** con validación propia, **entidades y agregados** con invariantes, **factorías** que garantizan objetos válidos, **eventos de dominio** y **excepciones de dominio** expresivas.
+The domain layer applies the DDD tactical arsenal: **value objects** with their own validation, **entities and aggregates** with invariants, **factories** that guarantee valid objects, **domain events** and expressive **domain exceptions**.
 
-**Aplicado en:** `user-service`, `product-service` y `sale-service`.
+**Applied in:** `user-service`, `product-service` and `sale-service`.
 
-- **`user-service`** (contexto Usuarios): los value objects (correo, nombre, apellidos, contraseña, teléfono y fechas) se autovalidan al crearse: un correo sin formato válido o una contraseña demasiado corta no pueden llegar a existir. El usuario es una entidad con su rol (`USER` / `ADMINISTRATOR`) y su estado (activo o inactivo), con comprobaciones internas para que ninguna operación se aplique a un usuario desactivado. La factoría de usuarios es la única vía de creación, tanto en el registro como en la reconstrucción. Cada cambio relevante (registro, actualización y desactivación) tiene su evento de dominio, que **el caso de uso compone a partir del estado ya mutado del agregado y publica tras persistirlo**. Los errores de negocio se expresan con excepciones de dominio autoexplicativas ("la contraseña es demasiado corta", "el correo ya está registrado").
-- **`product-service`** (contexto Productos): value objects para precio, título, descripción, identificadores y fechas. Entidades producto, categoría, vendedor y punto de recogida, cada una con su factoría. El producto tiene su máquina de estados (borrador, en venta, reservado, vendido, eliminado) protegida por invariantes que impiden transiciones ilegales (solo se puede publicar un borrador, y solo un producto en venta puede reservarse). Su ciclo de vida se refleja en eventos de dominio que **los casos de uso construyen tras la mutación de estado del agregado y publican tras persistir**. Los errores como "el precio no puede ser negativo" se señalan con excepciones de dominio. Una excepción es que el evento `CategoryCreated` se publica desde un adaptador de infraestructura (el cargador de jerarquía de categorías en XML) en lugar de desde un caso de uso.
-- **`sale-service`** (contexto Ventas): el agregado venta reúne las dos partes (comprador y vendedor), el producto y la máquina de estados (propuesta, reservada, rechazada, cancelada, completada), con invariantes como "solo una venta pendiente puede reservarse", "el comprador no puede ser su propio vendedor" o "solo se puede valorar una venta completada". Su factoría tiene dos vías: el alta de una venta nueva y la reconstrucción desde su historial de eventos (la base del event sourcing, más abajo). **El propio agregado registra cada transición como evento** (`apply()`/`when()` acumula el evento pendiente en `uncommittedEvents`, y el caso de uso drena esa lista para guardarlo en el almacén de eventos y publicarlo en el bus), como exige el event sourcing, y las reglas incumplidas se expresan con excepciones de dominio.
+- **`user-service`** (Users context): the value objects (email, first name, last name, password, phone and dates) self-validate when created: an email without a valid format or a password that is too short cannot come to exist. The user is an entity with its role (`USER` / `ADMINISTRATOR`) and its status (active or inactive), with internal checks so that no operation applies to a deactivated user. The user factory is the only way of creation, both in registration and in reconstruction. Every relevant change (registration, update and deactivation) has its domain event, which **the use case composes from the aggregate's already-mutated state and publishes after persisting it**. Business errors are expressed with self-explanatory domain exceptions ("the password is too short", "the email is already registered").
+- **`product-service`** (Products context): value objects for price, title, description, identifiers and dates. Product, category, seller and pickup location entities, each one with its own factory. The product has its state machine (draft, for sale, reserved, sold, deleted) protected by invariants that prevent illegal transitions (only a draft can be put up for sale, and only a product on sale can be reserved). Its lifecycle is reflected in domain events that **the use cases build after the aggregate's state mutation and publish after persisting**. Errors such as "the price cannot be negative" are signalled with domain exceptions. One exception is that the `CategoryCreated` event is published from an infrastructure adapter (the XML category hierarchy loader) rather than from a use case.
+- **`sale-service`** (Sales context): the sale aggregate brings together the two parties (purchaser and seller), the product and the state machine (proposed, reserved, rejected, cancelled, completed), with invariants such as "only a pending sale can be reserved", "the purchaser cannot be their own seller" or "only a completed sale can be rated". Its factory has two paths: the creation of a new sale and the reconstruction from its event history (the basis of event sourcing, below). **The aggregate itself records each transition as an event** (`apply()`/`when()` accumulates the pending event in `uncommittedEvents`, and the use case drains that list to save it to the event store and publish it on the bus), as event sourcing requires, and the breached rules are expressed with domain exceptions.
 
-Ideas transversales: el dominio se autovalida con sus propias excepciones (no con errores de framework) y las factorías son la única puerta de creación de objetos.
+Cross-cutting ideas: the domain self-validates with its own exceptions (not with framework errors) and the factories are the only door to object creation.
 
-> **Nota sobre la gestión de los eventos de dominio.** La forma en que nace un evento difiere entre servicios de forma deliberada, porque responde al patrón de persistencia de cada uno, no a una deuda:
+> **Note on domain event management.** The way an event is born differs between services deliberately, because it answers to each one's persistence pattern, not to a piece of technical debt:
 >
-> - En `sale-service`, los eventos son la fuente de verdad, así que **el agregado `Sale` gestiona sus eventos**: cada operación aplica el evento sobre su estado y lo deja pendiente. El caso de uso solo lo drena para persistirlo en el almacén de eventos y publicarlo.
-> - En `user-service` y `product-service`, los agregados persisten su estado (JPA) y **no gestionan eventos**: los eventos son hechos ya consumados que el caso de uso compone desde el estado del agregado y publica tras guardar.
+> - In `sale-service`, events are the source of truth, so **the `Sale` aggregate manages its own events**: each operation applies the event to its state and leaves it pending. The use case only drains it to persist it to the event store and publish it.
+> - In `user-service` and `product-service`, the aggregates persist their state (JPA) and **do not manage events**: events are facts that have already occurred, which the use case composes from the aggregate's state and publishes after saving.
 >
-> En los tres servicios, el dominio decide **qué transiciones son válidas** (sus invariantes). Lo que varía es **quién materializa ese hecho como evento**: el agregado en `sale-service`, el caso de uso en `user-service` y `product-service`.
+> In all three services, the domain decides **which transitions are valid** (its invariants). What varies is **who materialises that fact as an event**: the aggregate in `sale-service`, the use case in `user-service` and `product-service`.
 
 
-### Arquitectura hexagonal
+### Hexagonal architecture
 
-La arquitectura hexagonal (puertos y adaptadores) define el núcleo de la aplicación mediante interfaces llamadas **puertos**: los de **entrada**, por los que llegan las peticiones, y los de **salida**, por los que el núcleo toca el exterior. Los **adaptadores** son las implementaciones concretas de cada puerto. Viven en el borde y contienen la tecnología, de modo que se puede cambiar de tecnología sin tocar el núcleo.
+Hexagonal architecture (ports and adapters) defines the core of the application through interfaces called **ports**: the **inbound** ones, through which requests arrive, and the **outbound** ones, through which the core reaches the outside. The **adapters** are the concrete implementations of each port. They live on the edge and contain the technology, so that the technology can be swapped without touching the core.
 
-**Aplicado en:** `user-service`, `product-service`, `sale-service`, `rating-service` y `api-gateway` (versión fina: un único caso de uso con su puerto de salida y adaptador).
+**Applied in:** `user-service`, `product-service`, `sale-service`, `rating-service` and `api-gateway` (thin version: a single use case with its outbound port and adapter).
 
-Lado entrante:
+Inbound side:
 
-| Necesidad del núcleo (puerto de entrada) | Adaptador de entrada | Tecnología | Microservicios |
+| Core need (inbound port) | Inbound adapter | Technology | Microservices |
 | --- | --- | --- | --- |
-| Recibir peticiones HTTP | Controlador REST (puntos de entrada HTTP en .NET) | JAX-RS (Jersey), Spring MVC, .NET Minimal APIs | `user-service`, `product-service`, `sale-service`, `rating-service`, `api-gateway` |
-| Recibir eventos del bus | Consumidor de colas | RabbitMQ | `user-service`, `product-service` |
-| Testear los casos de uso | La propia prueba unitaria | JUnit 5, xUnit | `user-service`, `product-service`, `sale-service`, `rating-service`, `api-gateway` |
+| Receive HTTP requests | REST controller (HTTP entry points in .NET) | JAX-RS (Jersey), Spring MVC, .NET Minimal APIs | `user-service`, `product-service`, `sale-service`, `rating-service`, `api-gateway` |
+| Receive events from the bus | Queue consumer | RabbitMQ | `user-service`, `product-service` |
+| Test the use cases | The unit test itself | JUnit 5, xUnit | `user-service`, `product-service`, `sale-service`, `rating-service`, `api-gateway` |
 
 
-Lado saliente:
+Outbound side:
 
-| Necesidad del núcleo (puerto de salida) | Adaptador | Tecnología | Microservicios |
+| Core need (outbound port) | Adapter | Technology | Microservices |
 | --- | --- | --- | --- |
-| Guardar los datos mediante modelos de escritura | Repositorio de escritura | MySQL en `user-service`, `product-service`y `sale-service`. MongoDB en `rating-service` | `user-service`, `product-service`, `sale-service`, `rating-service` |
-| Consultar los modelos de lectura | Repositorios de consulta | MySQL en `user-service`. MongoDB en `product-service`, `sale-service` y `rating-service` | `user-service`, `product-service`, `sale-service`, `rating-service` |
-| Publicar los eventos de dominio | Adaptador del bus de eventos | RabbitMQ | `user-service`, `product-service`, `sale-service`, `rating-service` |
-| Consultar a otros servicios | Cliente HTTP interno | REST (Retrofit en Java, Refit en .NET) | `sale-service`, `rating-service`, `api-gateway` |
-| Validar contraseñas | Hash con sal | BCrypt | `user-service` |
-| Cargar la jerarquía de categorías | Lector de árboles XML | XML | `product-service` |
-| Almacenar y recuperar los eventos de las ventas | Almacén de eventos | MySQL | `sale-service` |
+| Store data through write models | Write repository | MySQL in `user-service`, `product-service` and `sale-service`. MongoDB in `rating-service` | `user-service`, `product-service`, `sale-service`, `rating-service` |
+| Query the read models | Query repositories | MySQL in `user-service`. MongoDB in `product-service`, `sale-service` and `rating-service` | `user-service`, `product-service`, `sale-service`, `rating-service` |
+| Publish domain events | Event bus adapter | RabbitMQ | `user-service`, `product-service`, `sale-service`, `rating-service` |
+| Query other services | Internal HTTP client | REST (Retrofit in Java, Refit in .NET) | `sale-service`, `rating-service`, `api-gateway` |
+| Validate passwords | Salted hash | BCrypt | `user-service` |
+| Load the category hierarchy | XML tree reader | XML | `product-service` |
+| Store and retrieve sale events | Event store | MySQL | `sale-service` |
 
-### Arquitectura limpia
+### Clean architecture
 
-La arquitectura limpia organiza el código en capas concéntricas: las reglas de negocio viven en el interior y las decisiones técnicas en el exterior, de modo que **el interior nunca depende del exterior, sino al revés**. Este fundamento se conoce como la **Regla de la Dependencia**: las dependencias de cada capa solo pueden apuntar hacia dentro.
+Clean architecture organises the code into concentric layers: business rules live inside and technical decisions outside, so that **the inside never depends on the outside, but the other way round**. This foundation is known as the **Dependency Rule**: each layer's dependencies can only point inwards.
 
-**Aplicado en:** `user-service`, `product-service`, `sale-service` y `api-gateway`.
+**Applied in:** `user-service`, `product-service`, `sale-service` and `api-gateway`.
 
-Los tres servicios con capa de dominio se organizan en tres capas:
+The three services with a domain layer are organised into three layers:
 
-- **Dominio**: los modelos y las reglas de negocio junto con sus validaciones y sus excepciones propias. Esta capa no utiliza ningún framework: depende solo de la biblioteca estándar del lenguaje.
-- **Aplicación**: la orquestación de cada operación del sistema, definida independientemente de cualquier tecnología concreta.
-- **Infraestructura**: los detalles técnicos que se conectan con las capas interiores a través de interfaces.
+- **Domain**: the models and business rules along with their validations and their own exceptions. This layer uses no framework at all: it depends only on the language's standard library.
+- **Application**: the orchestration of each operation of the system, defined independently of any concrete technology.
+- **Infrastructure**: the technical details that connect with the inner layers through interfaces.
 
 ### CQRS
 
-CQRS (*Command Query Responsibility Segregation*) separa a nivel de casos de uso las **operaciones de escritura** (comandos, que aplican las reglas de negocio y guardan de forma transaccional) de las **operaciones de lectura** (consultas, optimizadas para devolver datos listos para la API). En SegundUM, los comandos se ejecutan sobre el modelo de escritura y, tras confirmarse, los eventos generados alimentan por asíncrono el modelo de lectura, que es el que responde a las consultas.
+CQRS (*Command Query Responsibility Segregation*) separates at the use case level the **write operations** (commands, which apply the business rules and save transactionally) from the **read operations** (queries, optimised to return data ready for the API). In SegundUM, commands run against the write model and, once confirmed, the generated events asynchronously feed the read model, which is the one that answers the queries.
 
-**Aplicado en:** `product-service` y `sale-service`.
+**Applied in:** `product-service` and `sale-service`.
 
-- En `product-service`, las escrituras sobre categorías, vendedores y productos se hacen en MySQL y, después de confirmarse la transición, se ejecutan de forma asíncrona las proyecciones que actualizan los modelos de lectura.
-- En `sale-service`, la escritura no guarda estado actual, sino los eventos de las ventas. Las consultas se resuelven sobre el modelo de lectura.
+- In `product-service`, writes to categories, sellers and products are made in MySQL and, after the transition is confirmed, the projections that update the read models run asynchronously.
+- In `sale-service`, the write side does not store current state, but the sale events. The queries are resolved against the read model.
 
 ### Event Sourcing
 
-La técnica de Event Sourcing consiste en guardar el estado de un agregado no como una fila con su valor actual, sino como una **secuencia inmutable de eventos de dominio**: se persisten los hechos ocurridos, y el agregado se reconstruye reproduciendo su historial. Cada comando se valida sobre ese estado derivado. Si la operación es válida, se genera un evento nuevo que se añade al historial.
+The Event Sourcing technique consists of storing the state of an aggregate not as a row with its current value, but as an **immutable sequence of domain events**: the facts that occurred are persisted, and the aggregate is reconstructed by replaying its history. Each command is validated against that derived state. If the operation is valid, a new event is generated and added to the history.
 
-**Aplicado en:** `sale-service`.
+**Applied in:** `sale-service`.
 
-En `sale-service`, el agregado de venta gestiona sus propios eventos (ver la nota en *Diseño táctico*). Algunas características reflejadas son las siguientes:
+In `sale-service`, the sale aggregate manages its own events (see the note in *Tactical design*). Some characteristics reflected are the following:
 
-- **No existe ninguna tabla con el estado actual de las ventas** ni un repositorio de ventas: la base de datos de escritura en el microservicio de las ventas solo contiene el historial de eventos.
-- **Toda operación sobre una venta** (reservar, completar, rechazar, cancelar) comienza recuperando el historial y reconstruyendo el estado. Solo entonces valida las invariantes y registra el evento correspondiente.
-- **Incluso algunas consultas de negocio** se responden reconstruyendo la venta desde sus eventos (por ejemplo, para saber si ya existe una propuesta abierta).
-- **MongoDB es solo de lectura**: ninguna escritura del agregado pasa por la colección de ventas.
+- **There is no table with the current state of the sales**, nor a sales repository: the write database in the sales microservice only contains the event history.
+- **Every operation on a sale** (reserve, complete, reject, cancel) starts by retrieving the history and reconstructing the state. Only then does it validate the invariants and record the corresponding event.
+- **Even some business queries** are answered by reconstructing the sale from its events (for example, to know whether an open proposal already exists).
+- **MongoDB is read-only**: no write of the aggregate goes through the sales collection.
 
-#### Tradeoffs de la implementación actual
+#### Trade-offs of the current implementation
 
-La implementación prioriza la sencillez sobre la robustez, y de esa decisión consciente se derivan cuatro limitaciones conocidas, cada una con su respectivo problema operativo y posible mitigación futura:
+The current implementation prioritises simplicity over robustness, and from that conscious decision four known limitations derive, each one with its respective operational problem and possible future mitigation:
 
-| Limitación | Problema operativo | Mitigación futura |
+| Limitation | Operational problem | Future mitigation |
 | --- | --- | --- |
-| **Sin *snapshots*** | Toda operación reconstruye el agregado entero reproduciendo todo su historial, de modo que el coste crece con el número de eventos acumulados. El impacto está acotado en este dominio, dado que cada venta no acumula más de unos pocos eventos en su ciclo de vida, pero un agregado de historial largo (o un volumen alto de reconstrucciones) notaría el coste. | Guardar periódicamente un *snapshot* del estado y reconstruir solo desde el último, en vez de desde el primer evento. |
-| **Sin control de concurrencia** | Dos comandos simultáneos sobre la misma venta pueden reconstruir el mismo estado, validarlo y añadir sus eventos encima sin que nada lo detecte. El historial acabaría con dos transiciones saliendo del mismo estado (por ejemplo, una venta "reservada" y "rechazada" a la vez), algo que la máquina de estados prohíbe, y las proyecciones reflejarían un estado imposible. | Control de concurrencia optimista: añadir una columna de versión en el event store y comprobarla al insertar. Si otro evento ya se coló, rechazar la operación y reconstruir sobre el historial actualizado. |
-| **Orden por *timestamp*, no por secuencia** | Los eventos se recuperan ordenados por su *timestamp* en lugar de por un número de secuencia inmutable por agregado. Con dos eventos concurrentes del mismo agregado en instantes casi idénticos, el orden de reconstrucción no está garantizado. | Asignar un número de secuencia correlativo por agregado al insertar y ordenar por él, en lugar de por la marca de tiempo. |
-| **Esquemas de evento sin versionar** | El tipo guardado en cada fila es el nombre de la clase Java del evento y la carga útil es un mapa con las claves fijadas a mano en el mapeador, sin campo de versión ni *upcasters*. Renombrar una clase de evento o cambiar o eliminar una clave del payload rompe la reconstrucción de las ventas antiguas (una clave ausente se convierte en un valor nulo que dispara excepciones de dominio al reconstituir), y no hay migraciones que reescriban el histórico: el esquema de la base de datos queda de hecho ligado a los nombres de las clases del dominio. | Versionar cada tipo de evento y traducir los payloads antiguos al formato actual al cargar (*upcasters*). Como mínima, mantener alias de los tipos antiguos y permitir solo evolución aditativa (claves nuevas opcionales con valor por defecto). |
+| **No *snapshots*** | Every operation reconstructs the whole aggregate by replaying its entire history, so the cost grows with the number of accumulated events. The impact is bounded in this domain, given that each sale accumulates no more than a few events over its lifecycle, but a long-history aggregate (or a high volume of reconstructions) would notice the cost. | Periodically store a *snapshot* of the state and reconstruct only from the latest one, instead of from the first event. |
+| **No concurrency control** | Two simultaneous commands on the same sale can reconstruct the same state, validate it and append their events on top without anything detecting it. The history would end up with two transitions leaving the same state (for example, a sale "reserved" and "rejected" at once), which the state machine forbids, and the projections would reflect an impossible state. | Optimistic concurrency control: add a version column to the event store and check it on insert. If another event already slipped in, reject the operation and reconstruct over the updated history. |
+| **Ordering by *timestamp*, not by sequence** | Events are retrieved ordered by their *timestamp* rather than by an immutable per-aggregate sequence number. With two concurrent events of the same aggregate at nearly identical instants, the reconstruction order is not guaranteed. | Assign a correlated sequence number per aggregate on insert and order by it, instead of by the timestamp. |
+| **Unversioned event schemas** | The type stored in each row is the Java class name of the event and the payload is a map with the keys hand-fixed in the mapper, with no version field or *upcasters*. Renaming an event class or changing or removing a payload key breaks the reconstruction of old sales (a missing key becomes a null value that triggers domain exceptions when reconstituting), and there are no migrations that rewrite the history: the database schema is in fact tied to the domain class names. | Version each event type and translate old payloads to the current format on load (*upcasters*). At a minimum, keep aliases of the old types and allow only additive evolution (new optional keys with a default value). |
 
-## Comunicación
+## Communication
 
-Los microservicios se pueden comunicarse entre sí de dos formas: **síncrona** por REST, cuando necesitan una respuesta inmediata, y **asíncrona** por el bus de eventos, para difundir hechos sin acoplar emisor y receptores.
+The microservices can communicate with each other in two ways: **synchronously** over REST, when they need an immediate response, and **asynchronously** over the event bus, to broadcast facts without coupling sender and receivers.
 
-### Síncrona (REST)
+### Synchronous (REST)
 
-Las llamadas REST tienen lugar dentro de la red de contenedores y son de dos tipos: las que hace el propio gateway para dar servicio al login y las que hacen entre sí los servicios para enriquecer sus respuestas sin salir de la red.
+REST calls take place inside the container network and are of two kinds: those the gateway itself makes to serve the login, and those the services make to each other to enrich their responses without leaving the network.
 
-- **`api-gateway`** usa **Retrofit** para validar las credenciales del login contra `user-service` (`POST /api/users/authenticate`). Sobre el usuario devuelto se construye después el JWT.
-- **`sale-service`** usa **Retrofit** para leer el nombre de un usuario (`GET /api/users/{id}/name`) y la información básica de un producto (`GET /api/products/{id}/basic-info`).
-- **`rating-service`** usa **Refit** para leer las partes de una venta (`GET /api/sales/{id}/parties`), de las que obtiene comprador y vendedor.
+- **`api-gateway`** uses **Retrofit** to validate the login credentials against `user-service` (`POST /api/users/authenticate`). The JWT is then built from the returned user.
+- **`sale-service`** uses **Retrofit** to read a user's name (`GET /api/users/{id}/name`) and a product's basic information (`GET /api/products/{id}/basic-info`).
+- **`rating-service`** uses **Refit** to read the parties of a sale (`GET /api/sales/{id}/parties`), from which it obtains purchaser and seller.
 
-Por eso esos endpoints internos están **bloqueados externamente** en el gateway: no pueden invocarse desde fuera.
+That is why those internal endpoints are **blocked externally** at the gateway: they cannot be invoked from outside.
 
-### Asíncrona (RabbitMQ)
+### Asynchronous (RabbitMQ)
 
-Todos los servicios publican eventos de dominio en un **exchange de tipo `topic` llamado `bus`**, con routing keys de la forma `bus.<servicio>.<TipoEvento>`, donde el segmento del servicio va en **plural** (`users`, `products`, `sales`, `ratings`). Dos colas consumen esos eventos:
+All services publish domain events to a **`topic` exchange called `bus`**, with routing keys of the form `bus.<service>.<EventName>`, where the service segment is in the **plural** (`users`, `products`, `sales`, `ratings`). Two queues consume those events:
 
-| Cola | Servicio consumidor | Binding keys | Eventos que recibe |
+| Queue | Consuming service | Binding keys | Events it receives |
 | --- | --- | --- | --- |
-| `users` | `user-service` | `bus.sales.#`, `bus.ratings.#` | Todos los eventos de ventas y de valoraciones |
-| `products` | `product-service` | `bus.users.#`, `bus.sales.#` | Todos los eventos de usuarios y de ventas |
+| `users` | `user-service` | `bus.sales.#`, `bus.ratings.#` | All sale and rating events |
+| `products` | `product-service` | `bus.users.#`, `bus.sales.#` | All user and sale events |
 
-`sale-service` y `rating-service` solo publican: no declaran colas propias.
+`sale-service` and `rating-service` only publish: they declare no queues of their own.
 
-#### Publicados por user-service (`bus.users.*`)
+#### Published by user-service (`bus.users.*`)
 
-| Routing key | Receptor | Efecto |
+| Routing key | Receiver | Effect |
 | --- | --- | --- |
-| `bus.users.UserRegistered` | `product-service` | Crea la réplica del vendedor en MongoDB |
-| `bus.users.UserUpdated` | `product-service` | Actualiza la réplica del vendedor |
-| `bus.users.UserDeactivated` | `product-service` | Desactiva la réplica del vendedor |
+| `bus.users.UserRegistered` | `product-service` | Creates the seller replica in MongoDB |
+| `bus.users.UserUpdated` | `product-service` | Updates the seller replica |
+| `bus.users.UserDeactivated` | `product-service` | Deactivates the seller replica |
 
-#### Publicados por product-service (`bus.products.*`)
+#### Published by product-service (`bus.products.*`)
 
-Eventos que se publican en el bus:
+Events published on the bus:
 
 - `bus.products.ProductCreated`
 - `bus.products.ProductUpdated`
@@ -313,45 +313,45 @@ Eventos que se publican en el bus:
 - `bus.products.ProductViewsIncremented`
 - `bus.products.PickupLocationAssigned`
 
-> Actualmente ninguna cola está vinculada a `bus.products.#`: estos eventos se publican en el bus por si se incorporan consumidores en el futuro.
+> Currently no queue is bound to `bus.products.#`: these events are published on the bus in case consumers are added in the future.
 
-#### Publicados por sale-service (`bus.sales.*`)
+#### Published by sale-service (`bus.sales.*`)
 
-| Routing key | Receptor | Efecto |
+| Routing key | Receiver | Effect |
 | --- | --- | --- |
-| `bus.sales.SaleProposed` | - | Llega a ambas colas, sin tratamiento específico hoy |
-| `bus.sales.SaleReserved` | `product-service` | El producto pasa de `FOR_SALE` a `RESERVED` |
-| `bus.sales.SaleCompleted` | `product-service` | El producto pasa a `SOLD` |
-| `bus.sales.SaleCompleted` | `user-service` | Incrementa los contadores de compras/ventas del usuario |
-| `bus.sales.SaleRejected` | - | Llega a ambas colas, sin tratamiento específico hoy |
-| `bus.sales.SaleCancelledByPurchaser` | `product-service` | El producto vuelve de `RESERVED` a `FOR_SALE` |
-| `bus.sales.SaleCancelledBySeller` | `product-service` | El producto vuelve de `RESERVED` a `FOR_SALE` |
+| `bus.sales.SaleProposed` | - | Reaches both queues, no specific handling today |
+| `bus.sales.SaleReserved` | `product-service` | The product moves from `FOR_SALE` to `RESERVED` |
+| `bus.sales.SaleCompleted` | `product-service` | The product moves to `SOLD` |
+| `bus.sales.SaleCompleted` | `user-service` | Increments the user's purchase/sale counters |
+| `bus.sales.SaleRejected` | - | Reaches both queues, no specific handling today |
+| `bus.sales.SaleCancelledByPurchaser` | `product-service` | The product goes back from `RESERVED` to `FOR_SALE` |
+| `bus.sales.SaleCancelledBySeller` | `product-service` | The product goes back from `RESERVED` to `FOR_SALE` |
 
-#### Publicados por rating-service (`bus.ratings.*`)
+#### Published by rating-service (`bus.ratings.*`)
 
-| Routing key | Receptor | Efecto |
+| Routing key | Receiver | Effect |
 | --- | --- | --- |
-| `bus.ratings.RatingCreated` | `user-service` | Registra la valoración (contador de valoraciones como comprador/vendedor y media del usuario) |
+| `bus.ratings.RatingCreated` | `user-service` | Records the rating (rating counter as purchaser/seller and the user's average) |
 
-#### Tradeoffs asumidos
+#### Accepted trade-offs
 
-Los eventos se publican en cuanto el caso de uso los compone, sin esperar confirmación de ningún receptor, y no hay ninguna coordinación entre servicios más allá del propio bus. De ahí se derivan tres limitaciones conocidas:
+Events are published as soon as the use case composes them, without waiting for confirmation from any receiver, and there is no coordination between services beyond the bus itself. Three known limitations derive from that:
 
-| Limitación | Problema operativo | Mitigación futura |
+| Limitation | Operational problem | Future mitigation |
 | --- | --- | --- |
-| **Sin *outbox*** | Guardar el estado y avisar al resto del sistema son dos operaciones sobre dos sistemas distintos, y ninguna puede confirmar a la otra. Si el bus acepta el aviso y después falla el guardado, el resto del sistema reacciona a un suceso que nunca llegó a producirse. Si en cambio el guardado sale bien y el aviso no llega, el resto se queda para siempre sin enterarse, y además nadie lo nota porque la operación devuelve éxito. Qué riesgo predomina depende del orden que se siga: en unos casos el aviso sale antes de asegurar el estado y predomina el de reaccionar a sucesos inexistentes, y en otros se asegura primero y el aviso se intenta después sin comprobar si tuvo éxito y predomina el de perderse un suceso real. Tampoco hay una reacción común ante un bus caído: en unos casos la operación se aborta entera, y en otros se da por buena y solo queda constancia en el registro. | Guardar el aviso dentro de la misma transacción que el estado, en una tabla que otro proceso se encargue de enviar una vez confirmada la transacción (el *outbox*). Así los dos efectos quedan unidos: o se guardan los dos o no se guarda ninguno, y el envío, aunque pueda retrasarse, no puede ni perderse ni inventarse. La parte más costosa de este diseño ya está hecha, porque el registro de sucesos de la venta se escribe dentro de esa misma transacción, así que solo faltarían la marca de lo que ya se ha enviado y el proceso que vaya enviándolo. |
-| **Sin *saga*** | Las operaciones que cruzan de un servicio a otro se lanzan sin esperar nada: quien envía el aviso sigue sin comprobar si el otro lado pudo aplicarlo, y como además no escucha nada, no tiene forma de enterarse de un fracaso. Si el receptor no puede aplicar el aviso, lo desecha sin más dejando constancia en el registro, con lo que el mensaje se pierde sin que nadie reaccione. El resultado es que el sistema queda desincronizado de forma permanente con una única línea de registro como rastro. Por ejemplo, una venta puede quedar reservada mientras el producto correspondiente sigue disponible, sin que ninguna de las dos partes lo note ni exista nada que lo arregle. Tampoco hay avisos de deshacer: los que circulan describen pasos normales del negocio, no su reverso. Lo único que amortigua el problema es que los mensajes quedan guardados en el bus, así que si el receptor no está disponible esperan. Lo que no tiene arreglo es que se reciban y se desechen. | Coordinar esas operaciones con una *saga*: que exista un responsable de la operación completa que conozca sus pasos y que pueda pedir a cada parte que deshaga lo que ya hizo cuando uno intermedio falla. Ese responsable puede dar las órdenes desde un sitio (orquestación), o pueden ser los propios servicios avisándose entre sí con mensajes de fallo y alguien escuchándolos (coreografía). |
-| **Sin garantías de entrega** | Nada garantiza que un mensaje llegue ni que se aplique una sola vez. Quien envía no espera ninguna confirmación de que el bus lo haya recibido, no reintenta si falla, y no existe ningún sitio al que vayan a parar los mensajes que nadie pueda tratar, ni la posibilidad de devolverlos para que vuelvan. Del lado contrario, quien recibe no deja escapar ningún error: da el mensaje por recibido siempre, incluso cuando no ha podido aplicarlo, de modo que una vez tratado desaparece para siempre y solo el registro permite saber que algo falló. Tampoco hay protección contra duplicados, así que cualquier reintento futuro chocaría con lo ya aplicado. Hoy eso pasa inadvertido únicamente porque los mensajes nunca se reenvían. | Activar las confirmaciones de que el bus ha recibido cada mensaje y montar una política de reintentos con una cola aparte donde acaben los mensajes que sigan fallando tras agotar los intentos (una *DLQ*). Ambas medidas introducen reenvíos, así que antes que nada habría que hacer que cada receptor pudiera reconocer y descartar un mensaje que ya hubiera procesado. |
+| **No *outbox*** | Storing the state and notifying the rest of the system are two operations over two distinct systems, and neither can confirm the other. If the bus accepts the notification and the save then fails, the rest of the system reacts to an event that never actually happened. If instead the save succeeds and the notification does not go through, the rest never finds out, and moreover nobody notices because the operation returns success. Which risk predominates depends on the order followed: in some cases the notification goes out before the state is secured and reacting to non-existent events predominates, and in others the state is secured first and the notification is then attempted without checking whether it succeeded and losing a real event predominates. There is also no common reaction to a down bus: in some cases the operation aborts entirely, and in others it is taken as good and only the log records it. | Save the notification inside the same transaction as the state, in a table that another process sends once the transaction is confirmed (the *outbox*). That way the two effects are joined: either both are saved or neither is, and the sending, although it may be delayed, can neither be lost nor invented. The most costly part of this design is already done, because the sale's event log is written inside that same transaction, so only the mark of what has already been sent and the process that keeps sending it would be missing. |
+| **No *saga*** | Operations that cross from one service to another are launched without waiting for anything: whoever sends the notification still does not check whether the other side could apply it, and since it also listens to nothing, it has no way of finding out about a failure. If the receiver cannot apply the notification, it simply discards it leaving a trace in the log, so the message is lost without anyone reacting. The result is that the system is left permanently out of sync with a single log line as a trail. For example, a sale can remain reserved while the corresponding product is still available, without either party noticing or anything existing to fix it. There are also no undo notifications: the ones circulating describe normal business steps, not their reverse. The only thing that cushions the problem is that the messages remain stored on the bus, so if the receiver is unavailable they wait. What cannot be fixed is that they are received and discarded. | Coordinate those operations with a *saga*: have an owner of the whole operation that knows its steps and can ask each party to undo what it already did when an intermediate one fails. That owner can issue the orders from one place (orchestration), or the services themselves can notify each other with failure messages and someone listens to them (choreography). |
+| **No delivery guarantees** | Nothing guarantees that a message arrives or that it is applied only once. The sender waits for no confirmation that the bus has received it, does not retry on failure, and there is nowhere for messages that nobody can handle to end up, nor the possibility of returning them so they come back. On the other side, the receiver lets no error escape: it always takes the message as received, even when it could not apply it, so once handled it disappears forever and only the log allows knowing that something failed. There is also no protection against duplicates, so any future retry would clash with what has already been applied. Today that goes unnoticed only because messages are never resent. | Turn on the confirmations that the bus has received each message and set up a retry policy with a separate queue where messages that keep failing after exhausting attempts end up (a *DLQ*). Both measures introduce resends, so before anything else each receiver would have to be able to recognise and discard a message it had already processed. |
 
-#### Panel de gestión
+#### Management panel
 
-En modo desarrollo, el panel de gestión de RabbitMQ está disponible en http://localhost:15672 (credenciales de `.env`). Desde ahí se pueden ver el exchange `bus`, las colas `users` y `products`, sus vinculaciones y el número de mensajes publicados y consumidos.
+In development mode, the RabbitMQ management panel is available at http://localhost:15672 (credentials in `.env`). From there you can see the `bus` exchange, the `users` and `products` queues, their bindings and the number of published and consumed messages.
 
 ## API Gateway
 
-El `api-gateway` (Spring Boot + Netflix Zuul) es la **única puerta de entrada** del sistema. Expone su API bajo `/api` en el puerto 8090 y enruta internamente a cada servicio:
+The `api-gateway` (Spring Boot + Netflix Zuul) is the **only entry point** of the system. It exposes its API under `/api` on port 8090 and routes internally to each service:
 
-| Ruta externa | Servicio |
+| External route | Service |
 | --- | --- |
 | `/api/users/**` | `user-service` |
 | `/api/products/**` | `product-service` |
@@ -360,21 +360,21 @@ El `api-gateway` (Spring Boot + Netflix Zuul) es la **única puerta de entrada**
 | `/api/sales/**` | `sale-service` |
 | `/api/ratings/**` | `rating-service` |
 
-Además del enrutado, el gateway concentra la política de autenticación y autorización:
+Besides routing, the gateway concentrates the authentication and authorisation policy:
 
-- **Públicos:** registro (`POST /api/users`), login/logout (`/api/auth/**`), búsqueda de productos, detalle de producto, incremento de vistas, histórico mensual, productos en venta de un vendedor, categorías y Swagger (solo desarrollo).
-- **Bloqueados:** los endpoints internos (`POST /api/users/authenticate`, `GET /api/users/{id}/name`, `GET /api/products/{id}/basic-info` y `GET /api/sales/{id}/parties`). No pueden invocarse desde el exterior. La autenticación real se hace con `POST /api/auth/login` y el resto de llamadas internas entre servicios ocurren dentro de la red de contenedores.
-- **Resto:** requieren un JWT autenticado (p. ej. crear productos exige el rol `USER` y que el `sellerId` coincida con el usuario autenticado).
+- **Public:** registration (`POST /api/users`), login/logout (`/api/auth/**`), product search, product detail, view increment, monthly history, a seller's products on sale, categories and Swagger (development only).
+- **Blocked:** the internal endpoints (`POST /api/users/authenticate`, `GET /api/users/{id}/name`, `GET /api/products/{id}/basic-info` and `GET /api/sales/{id}/parties`). They cannot be invoked from outside. Real authentication is done with `POST /api/auth/login` and the rest of the internal calls between services happen inside the container network.
+- **Rest:** require an authenticated JWT (e.g. creating products requires the `USER` role and the `sellerId` to match the authenticated user).
 
 ## OpenAPI
 
-Todos los servicios exponen su especificación **OpenAPI** con **Swagger UI** en `/api/swagger-ui` cuando arrancan en modo desarrollo. Esto permite explorar y probar toda la API de forma interactiva sin necesidad de herramientas externas.
+All services expose their **OpenAPI** specification with **Swagger UI** at `/api/swagger-ui` when they start in development mode. This allows the whole API to be explored and tested interactively without external tools.
 
 ## JWT
 
-La autenticación se basa en **JSON Web Tokens** firmados con el algoritmo **HS256**:
+Authentication is based on **JSON Web Tokens** signed with the **HS256** algorithm:
 
-- **Emisión:** `POST /api/auth/login` en el gateway valida email y contraseña (validación vía `user-service`) y devuelve un token firmado con el secreto compartido `JWT_SECRET` (caducidad de 1 hora), tanto en el cuerpo de la respuesta (`{"token": ..., "userId": ..., "fullName": ..., "roles": [...]}`) como en una cookie `httpOnly` `access_token`. `POST /api/auth/logout` borra la cookie.
-- **Transporte:** los clientes envían el token en la cabecera `Authorization: Bearer <token>` o en la cookie `access_token`. Ambas formas se aceptan en todos los servicios.
-- **Validación:** el gateway valida el token y lo reenvía. Cada servicio vuelve a validarlo con el mismo secreto compartido, de forma que ningún servicio confía a ciegas en el gateway.
-- **Roles:** `USER` y `ADMINISTRATOR`, más el estado del usuario (`ACTIVE` / `INACTIVE`). Cada endpoint define qué exige.
+- **Issuance:** `POST /api/auth/login` at the gateway validates email and password (validation via `user-service`) and returns a token signed with the shared secret `JWT_SECRET` (1-hour expiry), both in the response body (`{"token": ..., "userId": ..., "fullName": ..., "roles": [...]}`) and in an `httpOnly` `access_token` cookie. `POST /api/auth/logout` clears the cookie.
+- **Transport:** clients send the token in the `Authorization: Bearer <token>` header or in the `access_token` cookie. Both forms are accepted by every service.
+- **Validation:** the gateway validates the token and forwards it. Each service validates it again with the same shared secret, so no service blindly trusts the gateway.
+- **Roles:** `USER` and `ADMINISTRATOR`, plus the user's status (`ACTIVE` / `INACTIVE`). Each endpoint defines what it requires.

@@ -1,0 +1,73 @@
+<div class="container py-4">
+  <div class="row g-4">
+    <aside class="col-12 col-lg-3">
+      <button class="btn btn-outline-primary w-100 d-lg-none mb-2" type="button" data-bs-toggle="collapse"
+              data-bs-target="#filters" aria-expanded="{{#if hasFilters}}true{{else}}false{{/if}}" aria-controls="filters">
+        <i class="bi bi-funnel me-2"></i>Filtros{{#if hasFilters}} (activos){{/if}}
+      </button>
+      <div id="filters" class="collapse d-lg-block {{#if hasFilters}}show{{/if}}">
+      <form class="filters-card" action="/products" method="get" aria-label="Filtros del catálogo">
+        <h2 class="h5 mb-3"><i class="bi bi-funnel me-2"></i>Filtros</h2>
+
+        <div class="mb-3">
+          <label class="form-label" for="f-description">Buscar</label>
+          <input class="form-control" id="f-description" type="search" name="description" value="{{filters.description}}" placeholder="Ej. escritorio">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="f-category">Categoría</label>
+          <select class="form-select" id="f-category" name="categoryId">
+            <option value="">Todas</option>
+            {{#each categories}}<option value="{{id}}" {{selected id ../filters.categoryId}}>{{name}}</option>{{/each}}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="f-condition">Estado</label>
+          <select class="form-select" id="f-condition" name="condition">
+            <option value="">Cualquiera</option>
+            {{#each conditionOptions}}<option value="{{value}}" {{selected value ../filters.condition}}>{{label}}</option>{{/each}}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="f-price">Precio máximo (€)</label>
+          <input class="form-control" id="f-price" type="number" min="0" step="0.5" name="maxPrice" value="{{filters.maxPrice}}" placeholder="Sin límite">
+        </div>
+
+        <div class="d-grid gap-2">
+          <button class="btn btn-primary" type="submit">Aplicar filtros</button>
+          {{#if hasFilters}}<a class="btn btn-outline-secondary" href="/products">Limpiar</a>{{/if}}
+        </div>
+      </form>
+      </div>
+    </aside>
+
+    <section class="col-12 col-lg-9" aria-live="polite">
+      <div class="d-flex flex-wrap justify-content-between align-items-baseline mb-3">
+        <h1 class="h3 mb-0">Catálogo</h1>
+        {{#if page}}<span class="text-muted small">{{page.totalElements}} producto{{#unless (eq page.totalElements 1)}}s{{/unless}}</span>{{/if}}
+      </div>
+
+      {{#if children.length}}
+        <div class="chip-row mb-3">
+          <span class="small text-muted">Subcategorías:</span>
+          {{#each children}}<a class="chip" href="/products?categoryId={{id}}">{{name}}</a>{{/each}}
+        </div>
+      {{/if}}
+
+      {{#if products.length}}
+        <div class="product-grid">
+          {{#each products}}{{> product-card}}{{/each}}
+        </div>
+        {{> pagination}}
+      {{else}}
+        <div class="empty-state">
+          <i class="bi bi-inbox"></i>
+          <p class="mb-2">No hemos encontrado productos con esos filtros.</p>
+          <a class="btn btn-outline-primary btn-sm" href="/products">Ver todo el catálogo</a>
+        </div>
+      {{/if}}
+    </section>
+  </div>
+</div>

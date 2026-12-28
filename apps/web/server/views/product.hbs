@@ -1,0 +1,72 @@
+<div class="container py-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/">Inicio</a></li>
+      <li class="breadcrumb-item"><a href="/products">Catálogo</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{truncate product.title 40}}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <div class="col-12 col-md-6 col-lg-5">
+      <div class="detail-visual"><span aria-hidden="true">{{initial product.title}}</span></div>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-7">
+      <p class="product-category">{{product.categoryName}}</p>
+      <h1 class="h2 mb-2">{{product.title}}</h1>
+      {{#if seller}}
+        <p class="product-seller">
+          <i class="bi bi-person-circle"></i>
+          {{#if isAdmin}}<a href="/account/users/{{seller.id}}"><strong>{{seller.name}}</strong></a>{{else}}<strong>{{seller.name}}</strong>{{/if}}
+        </p>
+      {{else if showLoginForSeller}}
+        <p class="product-seller text-muted"><i class="bi bi-person-circle"></i> <a href="/login?next=/products/{{product.productId}}">Inicia sesión</a> para ver quién vende este producto.</p>
+      {{/if}}
+      <p class="detail-price">{{formatPrice product.price}}</p>
+
+      <ul class="detail-meta list-unstyled">
+        <li><i class="bi bi-patch-check"></i> Estado: <strong>{{product.conditionText}}</strong></li>
+        <li><i class="bi bi-truck"></i> Envío: <strong>{{#if product.shippingAvailable}}disponible{{else}}solo recogida{{/if}}</strong></li>
+        <li><i class="bi bi-eye"></i> {{product.views}} visitas</li>
+        <li><i class="bi bi-calendar3"></i> Publicado el {{formatDate product.publicationDate}}</li>
+      </ul>
+
+      <h2 class="h6 text-uppercase text-muted">Descripción</h2>
+      <p>{{product.description}}</p>
+
+      {{#if product.pickupLocation}}
+        <div class="pickup-box">
+          <h2 class="h6 mb-1"><i class="bi bi-geo-alt me-1"></i>Punto de recogida</h2>
+          <p class="mb-1">{{product.pickupLocation.description}}</p>
+          {{#if mapUrl}}<a href="{{mapUrl}}" target="_blank" rel="noopener">Ver en el mapa <i class="bi bi-box-arrow-up-right"></i></a>{{/if}}
+        </div>
+      {{/if}}
+
+      <div class="mt-4">
+        {{#if isOwner}}
+          <a class="btn btn-outline-primary" href="/account/products"><i class="bi bi-pencil me-1"></i>Gestionar mis productos</a>
+        {{else if isAdmin}}
+          <p class="text-muted mb-0"><i class="bi bi-shield-check me-1"></i>Los administradores no participan en compraventas.</p>
+        {{else if (not available)}}
+          <div class="alert alert-warning mb-0" role="status"><i class="bi bi-slash-circle me-2"></i>Este producto ya no está disponible.</div>
+        {{else if user}}
+          <form action="/products/{{product.productId}}/buy" method="post" data-confirm="¿Enviar una propuesta de compra al vendedor?">
+            <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-bag-check me-2"></i>Proponer compra</button>
+          </form>
+        {{else}}
+          <a class="btn btn-primary btn-lg" href="/login?next=/products/{{product.productId}}"><i class="bi bi-box-arrow-in-right me-2"></i>Inicia sesión para comprar</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+
+  {{#if more.length}}
+  <section class="mt-5" aria-labelledby="more-from-seller">
+    <h2 id="more-from-seller" class="h4 mb-3">{{#if seller}}Más productos de {{seller.name}}{{else}}Más productos de este vendedor{{/if}}</h2>
+    <div class="row g-3 row-cols-2 row-cols-md-4">
+      {{#each more}}<div class="col">{{> product-card}}</div>{{/each}}
+    </div>
+  </section>
+  {{/if}}
+</div>
