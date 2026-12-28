@@ -60,7 +60,7 @@ segundum/
 ## Requirements
 
 - **Docker** and **Docker Compose**: check with `docker --version` and `docker compose version`
-- **Node.js 24 or higher**: check with `node --version`. To run locally, you only need the seed (`node scripts/seed.js`) and the *Web application outside Docker* modes (see [Start-up instructions](#start-up-instructions)). The Docker deployment does not require this.
+- **Node.js 24 or higher (optional)**: check with `node --version`. Only needed for the local seed [scripts/seed.js](scripts/seed.js) and the *Web application outside Docker* modes (see [Start-up instructions](#start-up-instructions)). Not required for Docker deployments.
 
 ## Installation
 
