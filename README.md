@@ -29,7 +29,7 @@ SegundUM is an app for buying and selling second-hand goods, where users registe
 ## Project status
 
 > [!NOTE]
-> This is the **full and evolving version** of SegundUM. The initial version of the project can be found at [ibracb/segundum-preview](https://github.com/ibracb/segundum-preview).
+> This is the **full version** of SegundUM. The initial prototype can be found at [ibracb/segundum-preview](https://github.com/ibracb/segundum-preview).
 
 ## Project structure
 
