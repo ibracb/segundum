@@ -51,6 +51,7 @@ segundum/
 │   └── environments/              # Postman environments
 ├── scripts/                       # Test data scripts
 ├── .env.example                   # Example environment variables
+├── .gitattributes                 # Git attributes configuration
 ├── .gitignore                     # Files ignored by Git
 ├── compose.dev.yaml               # Docker Compose (development)
 ├── compose.yaml                   # Docker Compose (production)
