@@ -75,8 +75,8 @@ flowchart LR
 
     U <--> Q
     P <--> Q
-    S <--> Q
-    R <--> Q
+    S --> Q
+    R --> Q
 
     S -.->|REST| U
     S -.->|REST| P
