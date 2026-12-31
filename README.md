@@ -84,9 +84,7 @@ Values that **you must set** before starting:
 
 - **`JWT_SECRET`**: the secret used to sign and verify JWTs, shared by all services. You can generate it using `openssl rand -base64 32` (it must be a valid 32-byte Base64 string).
 - **`MYSQL_ROOT_PASSWORD`**: required, as MySQL will not start without it.
-- **`USER_SERVICE_DATASOURCE_USERNAME` / `USER_SERVICE_DATASOURCE_PASSWORD`**: credentials used by the user service to connect to MySQL.
-- **`PRODUCT_SERVICE_DATASOURCE_USERNAME` / `PRODUCT_SERVICE_DATASOURCE_PASSWORD`**: credentials used by the product service to connect to MySQL.
-- **`SALE_SERVICE_DATASOURCE_USERNAME` / `SALE_SERVICE_DATASOURCE_PASSWORD`**: credentials used by the sale service to connect to MySQL.
+- **`USER_SERVICE_DATASOURCE_*`, `PRODUCT_SERVICE_DATASOURCE_*` and `SALE_SERVICE_DATASOURCE_*`**: set every `USERNAME` to `root` and every `PASSWORD` to the value of `MYSQL_ROOT_PASSWORD`. The initialisation scripts do not create any other MySQL user.
 - **`RABBITMQ_DEFAULT_USER` / `RABBITMQ_DEFAULT_PASS`**: username and password the services use to connect to the RabbitMQ event bus (they also serve to access the management panel).
 - **`MONGO_EXPRESS_BASICAUTH_USERNAME` / `MONGO_EXPRESS_BASICAUTH_PASSWORD`** (development only): access to Mongo Express.
 - **`WEB_COOKIE_SECRET`**: the secret used to sign the web application’s session cookies.
@@ -164,9 +162,20 @@ The application loads the root `.env` (the same one Docker Compose uses): you on
 
 > **Note:** On the first Docker start-up, MySQL runs the initialisation scripts included in the [db/](db) directory, and the MySQL, MongoDB and RabbitMQ *healthchecks* allow up to 4 minutes of margin, so the services may take a while to become `healthy`.
 
-### Test data (optional)
+### Accounts and test data
 
-The previous startup leaves the catalogue empty (only the administrator and categories remain). If you want demo data to browse the application, run the seeding process as a separate step (with the system already up and running):
+On the first start-up, [db/init-users.sql](db/init-users.sql) always creates an administrator account:
+
+| Email | Password |
+| --- | --- |
+| `admin@segundum.com` | `admin123` |
+
+> [!WARNING]
+> These credentials are public. Do not use this account as it is outside a local environment.
+
+#### Demo data (optional)
+
+A fresh start-up leaves the catalogue empty (only the administrator and categories remain). If you want demo data to browse the application, run the seeding process as a separate step (with the system already up and running):
 
 ```bash
 docker compose --profile seed run --rm seed
@@ -190,7 +199,7 @@ The seed:
 - It is **idempotent**: you can run it again (or recover from a partial run) without duplicating data.
 - It is **separate from the Postman collection**: it uses its own emails, phone numbers, titles and categories, so it does not affect the [backend tests](#backend-tests). It only runs with `--profile seed run --rm seed` (or `node scripts/seed.js`): a normal `docker compose up` never launches it.
 
-Credentials of the seed users (the administrator already exists from [db/init-users.sql](db/init-users.sql)):
+Credentials of the seed users:
 
 | Email | Password |
 | --- | --- |
