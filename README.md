@@ -26,6 +26,20 @@
 
 SegundUM is an app for buying and selling second-hand goods, where users register with an email address and password and act as buyers and/or sellers: they can list items that follow their own lifecycle, initiate sales that progress through a specific sequence of statuses, and rate the other party involved in the sale once it has been completed.
 
+```mermaid
+flowchart LR
+    Browser["Browser<br/>Handlebars + React"]
+    Web["Web application<br/>Express :3000"]
+    Gateway["API Gateway<br/>Spring Boot + Zuul :8090"]
+    Services["Domain microservices<br/>Users · Products · Sales · Ratings"]
+    Data["Infrastructure<br/>MySQL · MongoDB · RabbitMQ"]
+
+    Browser -->|"HTTP"| Web
+    Web -->|"REST /api"| Gateway
+    Gateway -->|"REST"| Services
+    Services <-->|"events and projections"| Data
+```
+
 ## Project status
 
 > [!NOTE]
@@ -270,8 +284,8 @@ Run each command from the directory of the respective microservice:
 ## Documentation
 
 - [Backend](docs/01-backend.md): platforms and frameworks, microservices, design and architecture principles, communication between microservices, API Gateway, OpenAPI and JWT.
-- [Web application](docs/02-web.md): MVC architecture, HTML, CSS and Bootstrap, responsive layout, React account panel and Handlebars templates.
-- [Data](docs/03-data.md): entities and relationships, access patterns, conceptual schema and choice of data architecture.
+- [Data](docs/02-data.md): entities and relationships, access patterns, conceptual schema and choice of data architecture.
+- [Web application](docs/03-web.md): MVC architecture, HTML, CSS and Bootstrap, responsive layout, React account panel and Handlebars templates.
 - [Tests](docs/04-tests.md): testing strategy, unit tests and backend tests.
 - [Continuous integration and deployment](docs/05-ci-deployment.md): CI pipeline and deployment configuration.
 
