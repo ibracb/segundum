@@ -270,8 +270,8 @@ Run each command from the directory of the respective microservice:
 ## Documentation
 
 - [Backend](docs/01-backend.md): platforms and frameworks, microservices, design and architecture principles, communication between microservices, API Gateway, OpenAPI and JWT.
-- [Web application](docs/02-web.md): MVC architecture, HTML, CSS and Bootstrap, responsive layout, React account panel and Handlebars templates.
-- [Data](docs/03-data.md): entities and relationships, access patterns, conceptual schema and choice of data architecture.
+- [Data](docs/02-data.md): entities and relationships, access patterns, conceptual schema and choice of data architecture.
+- [Web application](docs/03-web.md): MVC architecture, HTML, CSS and Bootstrap, responsive layout, React account panel and Handlebars templates.
 - [Tests](docs/04-tests.md): testing strategy, unit tests and backend tests.
 - [Continuous integration and deployment](docs/05-ci-deployment.md): CI pipeline and deployment configuration.
 
